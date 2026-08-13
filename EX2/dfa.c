@@ -1,177 +1,342 @@
 #include <stdio.h>
 #include <string.h>
-#include <stdbool.h>
 
 #define MAX_STATES 20
 #define MAX_SYMBOLS 20
-#define MAX_STR_LEN 100
-#define MAX_NAME_LEN 10
+#define MAX_INPUT 100
 
-// Global variables for DFA configuration
-char states[MAX_STATES][MAX_NAME_LEN];
-char symbols[MAX_SYMBOLS][MAX_NAME_LEN];
-int transition_table[MAX_STATES][MAX_SYMBOLS];
-char final_states[MAX_STATES][MAX_NAME_LEN];
+char state[MAX_STATES][20];
+char symbol[MAX_SYMBOLS][20];
 
-int num_states;
-int num_symbols;
-int num_final;
-int start_state_idx;
+int transition[MAX_STATES][MAX_SYMBOLS];
+int finalState[MAX_STATES];
 
-// 1. Find the index of a given state name
-int findstate(char *state_name) {
+int nStates, nSymbols;
+int startState;
+int nFinal;
+
+
+/* Find state index */
+int findState(char name[])
+{
     int i;
-    for (i = 0; i < num_states; i++) {
-        if (strcmp(states[i], state_name) == 0) {
+
+    for(i = 0; i < nStates; i++)
+    {
+        if(strcmp(state[i], name) == 0)
             return i;
-        }
     }
+
     return -1;
 }
 
-// 2. Find the index of a given symbol
-int findsymbol(char *symbol_name) {
+
+/* Find symbol index */
+int findSymbol(char ch)
+{
+    char temp[2];
+
+    temp[0] = ch;
+    temp[1] = '\0';
+
     int i;
-    for (i = 0; i < num_symbols; i++) {
-        if (strcmp(symbols[i], symbol_name) == 0) {
+
+    for(i = 0; i < nSymbols; i++)
+    {
+        if(strcmp(symbol[i], temp) == 0)
             return i;
-        }
     }
+
     return -1;
 }
 
-// 3. Check if the given state index belongs to a final state
-bool isfinal(int state_idx) {
-    int i;
-    if (state_idx == -1) return false;
-    for (i = 0; i < num_final; i++) {
-        if (strcmp(states[state_idx], final_states[i]) == 0) {
-            return true;
-        }
-    }
-    return false;
-}
 
-// 4. Trace the input string through the DFA and show step-by-step tokenisation
-bool checkstring(char *str) {
-    int current_state_idx = start_state_idx;
-    int len = strlen(str);
+/* Check whether state is final */
+int isFinal(int s)
+{
     int i;
 
-    printf("\n--- Tokenisation Trace ---\n");
-    printf("Start State: %s\n", states[current_state_idx]);
-
-    for (i = 0; i < len; i++) {
-        char current_char[2] = { str[i], '\0' };
-        int symbol_idx = findsymbol(current_char);
-
-        // If symbol is not part of the alphabet
-        if (symbol_idx == -1) {
-            printf("[Step %d]: Character '%c' -> ERROR: Not in alphabet. Tokenisation halted.\n", i + 1, str[i]);
-            return false;
-        }
-
-        int next_state_idx = transition_table[current_state_idx][symbol_idx];
-
-        // If there is no valid transition defined (dead end)
-        if (next_state_idx == -1) {
-            printf("[Step %d]: State (%s) -- read '%c' --> ERROR: No transition defined (Dead End). Tokenisation halted.\n",
-                   i + 1, states[current_state_idx], str[i]);
-            return false;
-        }
-
-        printf("[Step %d]: State (%s) -- read '%c' --> Next State (%s)\n",
-               i + 1, states[current_state_idx], str[i], states[next_state_idx]);
-
-        current_state_idx = next_state_idx;
+    for(i = 0; i < nFinal; i++)
+    {
+        if(finalState[i] == s)
+            return 1;
     }
 
-    printf("Final Landing State: %s\n", states[current_state_idx]);
-    return isfinal(current_state_idx);
+    return 0;
 }
 
-// 5. Main function handling matrix inputs and the menu loop
-int main(void) {
-    char start_state_name[MAX_NAME_LEN];
-    char temp_state_name[MAX_NAME_LEN];
-    int choice;
-    char input_string[MAX_STR_LEN];
+
+/* Display transition table */
+void displayTable()
+{
     int i, j;
 
-    // Input States
-    printf("Enter no of states: ");
-    if (scanf("%d", &num_states) != 1) return 1;
-    printf("Enter state names:\n");
-    for (i = 0; i < num_states; i++) {
-        if (scanf("%s", states[i]) != 1) return 1;
+    printf("\n\n========== DFA TRANSITION TABLE ==========\n\n");
+
+    printf("%-12s", "STATE");
+
+    for(j = 0; j < nSymbols; j++)
+    {
+        printf("%-12s", symbol[j]);
     }
 
-    // Input Alphabet Symbols
-    printf("Enter no of symbols: ");
-    if (scanf("%d", &num_symbols) != 1) return 1;
-    printf("Enter symbols:\n");
-    for (i = 0; i < num_symbols; i++) {
-        if (scanf("%s", symbols[i]) != 1) return 1;
-    }
-
-    // Input Start State
-    printf("Enter Start State: ");
-    if (scanf("%s", start_state_name) != 1) return 1;
-    start_state_idx = findstate(start_state_name);
-
-    // Input Final States
-    printf("Enter no of final state: ");
-    if (scanf("%d", &num_final) != 1) return 1;
-    printf("Enter final state name:\n");
-    for (i = 0; i < num_final; i++) {
-        if (scanf("%s", final_states[i]) != 1) return 1;
-    }
-
-    // Input Matrix Block
-    printf("\nEnter transition table matrix (Rows = States, Columns = Symbols):\n");
-    printf("Use 'NULL' or '-' for undefined paths.\n\n");
-
-    // Print column headers visually to assist input
-    printf("\t");
-    for (j = 0; j < num_symbols; j++) {
-        printf("%s\t", symbols[j]);
-    }
     printf("\n");
 
-    for (i = 0; i < num_states; i++) {
-        printf("%s:\t", states[i]);
-        for (j = 0; j < num_symbols; j++) {
-            if (scanf("%s", temp_state_name) != 1) return 1;
-            transition_table[i][j] = findstate(temp_state_name);
+    printf("--------------------------------------------\n");
+
+    for(i = 0; i < nStates; i++)
+    {
+        printf("%-12s", state[i]);
+
+        for(j = 0; j < nSymbols; j++)
+        {
+            if(transition[i][j] == -1)
+                printf("%-12s", "-");
+            else
+                printf("%-12s", state[transition[i][j]]);
+        }
+
+        if(i == startState)
+            printf(" <-- START");
+
+        if(isFinal(i))
+            printf(" <-- FINAL");
+
+        printf("\n");
+    }
+
+    printf("\n============================================\n");
+}
+
+
+/*
+    Tokenization
+
+    The DFA is restarted from the character
+    immediately after every recognized token.
+*/
+void tokenize(char input[])
+{
+    int start = 0;
+    int length = strlen(input);
+
+    int firstToken = 1;
+
+    printf("\n\n========== TOKENIZATION ==========\n\n");
+
+    printf("Input : %s\n\n", input);
+
+    printf("Tokens : ");
+
+    while(start < length)
+    {
+        int current = startState;
+
+        int i;
+        int lastFinal = -1;
+
+        /*
+         * Scan forward from 'start'
+         */
+        for(i = start; i < length; i++)
+        {
+            int sym = findSymbol(input[i]);
+
+            /*
+             * Invalid symbol
+             */
+            if(sym == -1)
+                break;
+
+            /*
+             * Follow transition
+             */
+            current = transition[current][sym];
+
+            /*
+             * No transition
+             */
+            if(current == -1)
+                break;
+
+            /*
+             * Remember the latest final state
+             */
+            if(isFinal(current))
+            {
+                lastFinal = i;
+            }
+        }
+
+
+        /*
+         * A valid token was found
+         */
+        if(lastFinal != -1)
+        {
+            int j;
+
+            /*
+             * Print | between tokens
+             */
+            if(!firstToken)
+                printf(" | ");
+
+            /*
+             * Print token
+             */
+            for(j = start; j <= lastFinal; j++)
+            {
+                printf("%c", input[j]);
+            }
+
+            firstToken = 0;
+
+            /*
+             * Restart DFA from character
+             * immediately after the token
+             */
+            start = lastFinal + 1;
+        }
+
+        /*
+         * No final state was reached.
+         *
+         * Move forward by one character and
+         * try to find a token starting there.
+         */
+        else
+        {
+            start++;
         }
     }
 
-    // Menu Selection Loop for checking strings
-    do {
-        printf("\n--- MENU ---");
-        printf("\n1. Enter string and check tokenisation");
-        printf("\n2. Exit");
-        printf("\nEnter choice: ");
-        if (scanf("%d", &choice) != 1) break;
+    printf("\n\n==================================\n");
+}
 
-        switch (choice) {
-            case 1:
-                printf("Enter the string to check: ");
-                if (scanf("%s", input_string) != 1) break;
 
-                if (checkstring(input_string)) {
-                    printf("\nResult: The string is SUCCESSFULY Tokenisable (Reached Final State).\n");
-                } else {
-                    printf("\nResult: The string is NOT Tokenisable (Failed to reach Final State).\n");
-                }
-                break;
-            case 2:
-                printf("Exiting application.\n");
-                break;
-            default:
-                printf("Invalid choice. Try again.\n");
+int main()
+{
+    int i, j;
+
+    char temp[20];
+    char input[MAX_INPUT];
+
+
+    printf("========== DFA LEXER ==========\n");
+
+
+    /*
+     * Number of states
+     */
+    printf("\nEnter Number of States : ");
+    scanf("%d", &nStates);
+
+
+    /*
+     * State names
+     */
+    printf("Enter State Names : ");
+
+    for(i = 0; i < nStates; i++)
+    {
+        scanf("%s", state[i]);
+    }
+
+
+    /*
+     * Number of symbols
+     */
+    printf("\nEnter Number of Symbols : ");
+    scanf("%d", &nSymbols);
+
+
+    /*
+     * Symbols
+     */
+    printf("Enter Symbols : ");
+
+    for(i = 0; i < nSymbols; i++)
+    {
+        scanf("%s", symbol[i]);
+    }
+
+
+    /*
+     * Start state
+     */
+    printf("\nEnter Start State : ");
+    scanf("%s", temp);
+
+    startState = findState(temp);
+
+
+    /*
+     * Final states
+     */
+    printf("\nEnter Number of Final States : ");
+    scanf("%d", &nFinal);
+
+    printf("Enter Final State Names : ");
+
+    for(i = 0; i < nFinal; i++)
+    {
+        scanf("%s", temp);
+
+        finalState[i] = findState(temp);
+    }
+
+
+    /*
+     * Transition table
+     */
+    printf("\nEnter Transition Table\n");
+    printf("(Enter state name or -1 if no transition)\n\n");
+
+    for(i = 0; i < nStates; i++)
+    {
+        printf("Transitions from %s:\n", state[i]);
+
+        for(j = 0; j < nSymbols; j++)
+        {
+            printf("On %s -> ", symbol[j]);
+
+            scanf("%s", temp);
+
+            if(strcmp(temp, "-1") == 0)
+            {
+                transition[i][j] = -1;
+            }
+            else
+            {
+                transition[i][j] = findState(temp);
+            }
         }
-    } while (choice != 2);
+
+        printf("\n");
+    }
+
+
+    /*
+     * Display DFA table
+     */
+    displayTable();
+
+
+    /*
+     * Input string
+     */
+    printf("\nEnter Input String : ");
+    scanf("%s", input);
+
+
+    /*
+     * Tokenize
+     */
+    tokenize(input);
+
+
+    printf("\nProgram Terminated.\n");
 
     return 0;
 }
